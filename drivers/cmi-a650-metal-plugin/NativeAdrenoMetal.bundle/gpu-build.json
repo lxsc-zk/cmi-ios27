@@ -1,0 +1,57 @@
+{
+  "metal_source_sha256": "bfea6f7ac51f90d0c7e92c292a3c85ee228f85ea09ad592f42f8532694331350",
+  "target": "ios",
+  "turnip": {
+    "source_id": "e614fabab06dcf05ec98b40496ea7673f8241da88f607fc8dce8a08eb6b539d2",
+    "profile": {
+      "mesa_revision": "85fda3b36405bcaea8bffc64aa4f2651dc90770d",
+      "target": "ios",
+      "source_diff_sha256": "5b62fdd24a1c394ffa22ca8ebb4ffb921863cdd64fbf83df436bef56d5a1b9aa",
+      "extra_sources": {
+        "src/freedreno/vulkan/tu_builtin_cache.cc": "ec56464c03c9a7e9dda8ca6fd7887445c7c9a277c9aca7654ba07fef3671bfbd",
+        "src/freedreno/vulkan/tu_builtin_cache.h": "4019dbc884f9a8c51d3ad6d71f46738303e5888b4ee5e65c1c820ec77977a151",
+        "src/freedreno/vulkan/tu_frame_diagnostic.h": "75fd19aca698ee89eedc5e0478d6d222870dcb58397f4aabe3d17706aefd1f2b",
+        "src/freedreno/vulkan/tu_knl_darwin.cc": "1b9e12ca533f416aae350816d3b1e61c6bac4e262ee35fd5398cc9094f88942c"
+      },
+      "patch_guard_sha256": "60f03967f4d2b56807b7b3d984181792cb810abbbc6392161d4c82b03d4433a7",
+      "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)\nTarget: x86_64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode_15.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+      "options": [
+        "-Dgallium-drivers=",
+        "-Dvulkan-drivers=freedreno",
+        "-Dfreedreno-kmds=darwin",
+        "-Dtu-darwin-abi-dir=/Users/mac/polaris/unixnu-polaris/drivers/Adreno740",
+        "-Dplatforms=macos",
+        "-Dglx=disabled",
+        "-Degl=disabled",
+        "-Dgbm=disabled",
+        "-Dopengl=false",
+        "-Dgles1=disabled",
+        "-Dgles2=disabled",
+        "-Dllvm=disabled",
+        "-Dshared-glapi=disabled",
+        "-Dxmlconfig=disabled",
+        "-Dshader-cache=enabled",
+        "-Dtools=",
+        "-Dbuild-tests=false",
+        "-Dvideo-codecs=",
+        "-Dvulkan-layers=",
+        "-Dlibunwind=disabled",
+        "-Dlmsensors=disabled",
+        "-Dvalgrind=disabled",
+        "-Dexpat=disabled",
+        "-Dzstd=disabled",
+        "-Dbuildtype=release",
+        "-Db_ndebug=true"
+      ],
+      "build_script_sha256": "97ae7fcf7ff3475bb5bee481c1bc3cd3d564927821a21a6472c459a46cf5e294"
+    },
+    "embedded_pack_sha256": null,
+    "builtin_pack_required": false
+  },
+  "component": "bfa73304025bde8b64a8d86ea7799d1139eb23b5",
+  "bridge_component": "bfa73304025bde8b64a8d86ea7799d1139eb23b5",
+  "runtime_draw_checks": false,
+  "runtime": "a83f38c4cc47b925cafbc22b6ea0355a",
+  "turnip_uuid": "41f1d90718fb3308876f485a1d544362",
+  "cache_build": "a83f38c4cc47b925cafbc22b6ea0355a-41f1d90718fb3308876f485a1d544362"
+}

@@ -1,0 +1,112 @@
+#include <fcntl.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <unistd.h>
+
+static int pm_fd = -1;
+static uint32_t rd32(uint64_t pa) { uint32_t v = 0; pread(pm_fd, &v, 4, (off_t)pa); return v; }
+static void wr32(uint64_t pa, uint32_t v) { pwrite(pm_fd, &v, 4, (off_t)pa); }
+
+#define EAST 0x03500000ULL
+#define SDA 85
+#define SCL 86
+static void pin_hi(unsigned g) { wr32(EAST + g * 0x1000ULL, 0x003); }
+static void pin_lo(unsigned g) { wr32(EAST + g * 0x1000ULL + 4, 0); wr32(EAST + g * 0x1000ULL, 0x200); }
+static int pin_rd(unsigned g) { return (rd32(EAST + g * 0x1000ULL + 4) & 1) ? 1 : 0; }
+static void dly(void) { usleep(5); }
+static void start(void) { pin_hi(SDA); pin_hi(SCL); dly(); pin_lo(SDA); dly(); pin_lo(SCL); dly(); }
+static void stop(void)  { pin_lo(SDA); dly(); pin_hi(SCL); dly(); pin_hi(SDA); dly(); }
+static int tx(uint8_t b) {
+	for (int i = 7; i >= 0; i--) { if ((b >> i) & 1) pin_hi(SDA); else pin_lo(SDA); dly(); pin_hi(SCL); dly(); pin_lo(SCL); }
+	pin_hi(SDA); dly(); pin_hi(SCL); dly(); int ack = (pin_rd(SDA) == 0); pin_lo(SCL); dly(); return ack ? 0 : -1;
+}
+static int wr8(uint8_t a, uint8_t r, uint8_t v) { start(); int rc = tx((a << 1) | 0); if (!rc) rc = tx(r); if (!rc) rc = tx(v); stop(); return rc; }
+static int tas_wr(uint8_t a, uint8_t book, uint8_t page, uint8_t reg, uint8_t val) {
+	if (wr8(a, 0x00, 0x00)) return -1;
+	if (wr8(a, 0x7f, book)) return -1;
+	if (wr8(a, 0x00, page)) return -1;
+	return wr8(a, reg, val);
+}
+static int tas_burst(uint8_t a, uint8_t book, uint8_t page, uint8_t reg, const uint8_t *d, int n) {
+	if (wr8(a, 0x00, 0x00)) return -1;
+	if (wr8(a, 0x7f, book)) return -1;
+	if (wr8(a, 0x00, page)) return -1;
+	start();
+	int rc = tx((a << 1) | 0);
+	if (!rc) rc = tx(reg);
+	for (int i = 0; i < n && !rc; i++) rc = tx(d[i]);
+	stop();
+	return rc;
+}
+
+int main(void) {
+	pm_fd = open("/dev/pmem", O_RDWR);
+	if (pm_fd < 0) { perror("/dev/pmem"); return 1; }
+	pin_hi(SDA); pin_hi(SCL); usleep(100);
+
+	int err = 0;
+	/* SW reset */
+	if (tas_wr(0x4c, 0x00, 0x00, 0x01, 0x01)) err++;
+	usleep(5000);
+
+	/* Factory 48kHz BCLK 1.536MHz PLL table */
+	static const uint8_t pll[][4] = {
+		{0x00, 0x01, 0x73, 0x0f}, {0x00, 0x01, 0x74, 0x00},
+		{0x64, 0x00, 0x1b, 0x01}, {0x64, 0x00, 0x1c, 0x30},
+		{0x64, 0x00, 0x1d, 0x00}, {0x64, 0x00, 0x1e, 0x00},
+		{0x64, 0x00, 0x20, 0x03}, {0x64, 0x00, 0x22, 0x08},
+		{0x64, 0x00, 0x02, 0x10}, {0x64, 0x00, 0x21, 0x08},
+		{0x64, 0x00, 0x01, 0x08}, {0x64, 0x00, 0x2b, 0x00},
+		{0x64, 0x00, 0x2c, 0x40}, {0x64, 0x00, 0x1f, 0x20},
+		{0x64, 0x00, 0x2a, 0x00},
+	};
+	for (int i = 0; i < 15; i++)
+		if (tas_wr(0x4c, pll[i][0], pll[i][1], pll[i][2], pll[i][3])) err++;
+
+	/* ROM Mode 1 block from MIX 2S tas2559_uCDSP.bin (0x0424e..0x04312) */
+	err += tas_wr(0x4c, 0x00, 0x00, 0x08, 0x00) != 0;
+	err += tas_wr(0x4c, 0x00, 0x00, 0x0a, 0x08) != 0;
+	err += tas_wr(0x4c, 0x00, 0x00, 0x34, 0x03) != 0;
+	static const uint8_t b1[] = {0x3d, 0x99, 0x99, 0x9a};
+	static const uint8_t b2[] = {0x00, 0x03, 0xde, 0x00};
+	static const uint8_t b3[] = {0x00, 0x00, 0x00, 0x00};
+	static const uint8_t b4[] = {0x39, 0x80, 0x00, 0x00};
+	static const uint8_t b5[] = {0x00, 0x00, 0x00, 0x01};
+	static const uint8_t b6[] = {0x00, 0x6a, 0xe2, 0x36};
+	static const uint8_t b7[] = {0x7f, 0x2a, 0x3b, 0x94};
+	static const uint8_t b8[] = {0x3d, 0x99, 0x99, 0x9a, 0x30, 0x00, 0x00, 0x00, 0x50, 0x00, 0x00, 0x00};
+	static const uint8_t b9[] = {0x02, 0x00, 0x00, 0x00};
+	static const uint8_t b10[] = {0x28, 0x00, 0x00, 0x00};
+	err += tas_burst(0x4c, 0x00, 0x32, 0x3c, b1, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x32, 0x70, b2, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x32, 0x68, b3, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x33, 0x64, b4, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x35, 0x4c, b5, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x34, 0x68, b6, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x34, 0x6c, b6, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x34, 0x70, b7, 4) != 0;
+	err += tas_wr(0x4c, 0x00, 0x00, 0x22, 0x01) != 0;
+	err += tas_burst(0x4c, 0x00, 0x32, 0x3c, b8, 12) != 0;
+	err += tas_burst(0x4c, 0x00, 0x32, 0x4c, b9, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x32, 0x60, b10, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x33, 0x40, b3, 4) != 0;
+	err += tas_burst(0x4c, 0x00, 0x33, 0x64, b4, 4) != 0;
+	err += tas_wr(0x4c, 0x00, 0x00, 0x06, 0x7c) != 0;
+	err += tas_wr(0x4c, 0x00, 0x00, 0x2b, 0x03) != 0;
+	err += tas_wr(0x4c, 0x00, 0x00, 0x2a, 0x00) != 0;
+	err += tas_wr(0x4c, 0x64, 0x00, 0x28, 0x80) != 0;
+
+	/* Exact Xiaomi SDM845 tas2559_DevStartup + tas2559_DevMute(false) */
+	err += tas_wr(0x4c, 0x00, 0x01, 0x3d, 0x01) != 0; /* GPIO1 = BCLK */
+	err += tas_wr(0x4c, 0x00, 0x01, 0x3e, 0x01) != 0; /* GPIO2 = WCLK */
+	err += tas_wr(0x4c, 0x00, 0x00, 0x05, 0xa0) != 0; /* Class-D + Boost */
+	err += tas_wr(0x4c, 0x00, 0x00, 0x05, 0xa3) != 0; /* + IV sense */
+	err += tas_wr(0x4c, 0x00, 0x00, 0x04, 0xf8) != 0; /* PLL + DSP + clocks */
+	usleep(5000);
+	err += tas_wr(0x4c, 0x00, 0x00, 0x07, 0x00) != 0; /* Unmute */
+	err += tas_wr(0x4c, 0x64, 0x00, 0x07, 0x00) != 0; /* Soft unmute */
+
+	printf("tas_rom1 done: err=%d\n", err);
+	fflush(stdout);
+	return 0;
+}

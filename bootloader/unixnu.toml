@@ -1,0 +1,57 @@
+version = 1
+
+[boot]
+timeout = 6
+default = "cmi-ios27"
+
+[ui]
+title = "UniXNU"
+layout = "portrait"
+
+[kits]
+autoload = false
+
+[[driver]]
+path = "Payloads/DarwinBoot.efi"
+
+[[entry]]
+id = "cmi-ios27"
+title = "iOS 27.3"
+subtitle = "Darwin XNU  |  SM8250 Native Dual-Boot"
+icon = "ios"
+type = "xnu"
+path = "Payloads/kernel.macho"
+args = "native-ufs-userdata=1 fips_mode=68 debug=0x14e -v rd=disk3s1 launchdsuffix=release -apfs_shared_datavolume amfi_get_out_of_my_way=1 sheng-mac-allow=1 cs_enforcement_disable=1 validation_disables=0x20000 thid_should_crash=0"
+
+[[entry]]
+id = "android"
+title = "Android"
+subtitle = "MIUI / Android  |  System Partition"
+icon = "android"
+type = "android"
+path = "Payloads/android_boot.img"
+dtb = "Payloads/android.dtb"
+
+[[entry]]
+id = "recovery"
+title = "Recovery"
+subtitle = "TWRP"
+icon = "recovery"
+type = "action"
+action = "recovery"
+
+[[entry]]
+id = "fastboot"
+title = "Fastboot"
+subtitle = "Bootloader"
+icon = "fastboot"
+type = "action"
+action = "fastboot"
+
+[[entry]]
+id = "shutdown"
+title = "Power Off"
+subtitle = "Shutdown"
+icon = "power"
+type = "action"
+action = "shutdown"

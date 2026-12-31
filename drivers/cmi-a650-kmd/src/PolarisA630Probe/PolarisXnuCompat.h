@@ -1,0 +1,4 @@
+#pragma once
+#ifndef KHEAP_DATA_BUFFERS
+#define KHEAP_DATA_BUFFERS KHEAP_DATA_SHARED
+#endif
